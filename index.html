@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Color Converter</title>
+  <meta name="description" content="Convert any CSS color between HEX, RGB, HSL, HWB, LAB, LCH, OKLAB, OKLCH and Tailwind, with gamut mapping, shade scales and contrast checks.">
+  <meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0c0e13" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Colors">
+  <script>
+    // Apply the saved theme before first paint.
+    try { const t = localStorage.getItem('cc-theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+      <symbol id="i-pipette" viewBox="0 0 24 24"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
+      <symbol id="i-share" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></symbol>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#main">Skip to converter</a>
+
+  <header class="top">
+    <a class="brand" href="./" aria-label="Color Converter, home">
+      <img src="icons/icon.svg" alt="" width="36" height="36">
+      <span>
+        <strong>Color Converter</strong>
+        <small>Any CSS color, every format</small>
+      </span>
+    </a>
+    <div class="top-actions">
+      <a class="icon-btn" href="https://afonsobranco.github.io/" title="All tools" aria-label="All tools">
+        <svg class="i"><use href="#i-grid"/></svg>
+      </a>
+      <button class="icon-btn" id="themeBtn" type="button" aria-label="Switch to dark theme">
+        <svg class="i only-light"><use href="#i-moon"/></svg>
+        <svg class="i only-dark"><use href="#i-sun"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="main" class="layout">
+    <div class="col">
+      <!-- Input -->
+      <section class="card hero" aria-labelledby="h-input" style="order:1">
+        <h2 id="h-input" class="sr-only">Color input</h2>
+        <div class="swatch" id="swatch">
+          <div class="swatch-half" id="swatchOrig"><span class="swatch-tag" id="swatchOrigTag" hidden>As specified</span></div>
+          <div class="swatch-half" id="swatchMapped" hidden><span class="swatch-tag">sRGB mapped</span></div>
+        </div>
+
+        <label class="field-label" for="colorInput">Color</label>
+        <div class="input-row">
+          <input id="colorInput" class="color-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
+                 placeholder="#3b82f6, oklch(70% 0.2 150), blue-500…" aria-describedby="status">
+          <label class="picker" title="Pick a color">
+            <input type="color" id="picker" aria-label="Pick a color with the system color picker">
+            <svg class="i" aria-hidden="true"><use href="#i-pipette"/></svg>
+          </label>
+          <button class="icon-btn" id="shareBtn" type="button" title="Copy share link" aria-label="Copy a link to this color">
+            <svg class="i"><use href="#i-share"/></svg>
+          </button>
+        </div>
+        <p id="status" class="status" aria-live="polite"></p>
+
+        <div id="gamut" class="gamut" role="status" hidden>
+          <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
+          <div>
+            <p><strong>Outside the sRGB gamut.</strong> <span id="gamutNote"></span></p>
+            <p class="gamut-row">
+              <code id="gamutValue"></code>
+              <button class="btn small" type="button" id="gamutCopy">Copy</button>
+              <button class="btn small" type="button" id="gamutUse">Use mapped</button>
+            </p>
+          </div>
+        </div>
+
+        <div class="examples" aria-label="Examples">
+          <span>Try</span>
+          <button type="button" class="chip" data-example="#3b82f6">#3b82f6</button>
+          <button type="button" class="chip" data-example="oklch(70% 0.4 150)">oklch(70% 0.4 150)</button>
+          <button type="button" class="chip" data-example="rgb(255 0 0)">rgb(255 0 0)</button>
+          <button type="button" class="chip" data-example="slate-900">slate-900</button>
+          <button type="button" class="chip" data-example="rebeccapurple">rebeccapurple</button>
+        </div>
+      </section>
+
+      <!-- Sliders -->
+      <section class="card" aria-labelledby="h-adjust" style="order:3">
+        <div class="card-head">
+          <h2 id="h-adjust">Adjust</h2>
+          <div class="seg" role="tablist" aria-label="Slider color space">
+            <button type="button" role="tab" id="tab-oklch" aria-controls="panel-oklch" aria-selected="true">OKLCH</button>
+            <button type="button" role="tab" id="tab-hsl" aria-controls="panel-hsl" aria-selected="false" tabindex="-1">HSL</button>
+          </div>
+        </div>
+        <div id="panel-oklch" role="tabpanel" aria-labelledby="tab-oklch" class="sliders">
+          <div class="slider"><label for="s-ol">Lightness</label><input type="range" id="s-ol" min="0" max="100" step="0.1"><input type="number" class="num" id="n-ol" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-oc">Chroma</label><input type="range" id="s-oc" min="0" max="0.4" step="0.001"><input type="number" class="num" id="n-oc" min="0" max="0.4" step="0.001" aria-label="Chroma"><span class="unit"></span></div>
+          <div class="slider"><label for="s-oh">Hue</label><input type="range" id="s-oh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-oh" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
+        </div>
+        <div id="panel-hsl" role="tabpanel" aria-labelledby="tab-hsl" class="sliders" hidden>
+          <div class="slider"><label for="s-hh">Hue</label><input type="range" id="s-hh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-hh" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
+          <div class="slider"><label for="s-hs">Saturation</label><input type="range" id="s-hs" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hs" min="0" max="100" step="0.1" aria-label="Saturation, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-hl">Lightness</label><input type="range" id="s-hl" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hl" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
+        </div>
+        <div class="sliders alpha">
+          <div class="slider"><label for="s-a">Alpha</label><input type="range" id="s-a" min="0" max="100" step="1"><input type="number" class="num" id="n-a" min="0" max="100" step="1" aria-label="Alpha, percent"><span class="unit">%</span></div>
+        </div>
+      </section>
+
+      <!-- Contrast -->
+      <section class="card" aria-labelledby="h-contrast" style="order:5">
+        <div class="card-head">
+          <h2 id="h-contrast">Contrast</h2>
+          <a class="link" id="contrastLink" href="https://afonsobranco.github.io/contrast-checker/" target="_blank" rel="noopener">Full check <svg class="i sm" aria-hidden="true"><use href="#i-external"/></svg></a>
+        </div>
+        <div class="contrast">
+          <div class="tile" id="ctWhite"></div>
+          <div class="tile" id="ctBlack"></div>
+        </div>
+        <p class="note" id="contrastNote">WCAG 2 ratio of white and black text on this color.</p>
+      </section>
+
+      <!-- History -->
+      <section class="card" aria-labelledby="h-history" style="order:6">
+        <div class="card-head">
+          <h2 id="h-history">Recent</h2>
+          <button type="button" class="btn small ghost" id="clearHistory">Clear</button>
+        </div>
+        <ul class="history" id="history"></ul>
+        <p class="note" id="historyEmpty">Colors you convert show up here.</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <!-- Outputs -->
+      <section class="card" aria-labelledby="h-formats" style="order:2">
+        <div class="card-head">
+          <h2 id="h-formats">Formats</h2>
+        </div>
+        <ul class="outputs" id="outputs"></ul>
+      </section>
+
+      <!-- Scale -->
+      <section class="card" aria-labelledby="h-scale" style="order:4">
+        <div class="card-head">
+          <h2 id="h-scale">Shade scale</h2>
+          <label class="name-field">
+            <span>Name</span>
+            <input type="text" id="tokenName" value="primary" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Token name for the scale and CSS variable">
+          </label>
+        </div>
+        <ol class="scale" id="scale" aria-label="Shades 50 to 950"></ol>
+        <p class="note">Built in OKLCH: your color sits on the closest step, the rest follow a Tailwind-like lightness curve, mapped into sRGB.</p>
+        <div class="export-head">
+          <div class="seg" role="radiogroup" aria-label="Export format" id="exportFmt">
+            <button type="button" role="radio" aria-checked="true" data-v="css">CSS vars</button>
+            <button type="button" role="radio" aria-checked="false" data-v="theme">@theme</button>
+            <button type="button" role="radio" aria-checked="false" data-v="json">JSON</button>
+          </div>
+          <div class="seg" role="radiogroup" aria-label="Value format" id="exportVal">
+            <button type="button" role="radio" aria-checked="true" data-v="oklch">OKLCH</button>
+            <button type="button" role="radio" aria-checked="false" data-v="hex">HEX</button>
+          </div>
+          <button type="button" class="btn small copy-code" id="exportCopy"><svg class="i sm" aria-hidden="true"><use href="#i-copy"/></svg> Copy</button>
+        </div>
+        <div class="code">
+          <pre id="exportCode" tabindex="0" aria-label="Exported shade scale"></pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>Everything runs in your browser, using CSS Color 4 math. <a href="https://github.com/afonsobranco/color-converter">Source</a> · <a href="https://afonsobranco.github.io/">More tools</a></p>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
