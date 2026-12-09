@@ -1,7 +1,7 @@
 // Offline cache for Color Converter. Scoped to its own folder; it only ever
 // touches caches that start with its own prefix, since other tools share the origin.
 const PREFIX = 'color-converter-';
-const CACHE = PREFIX + 'v1';
+const CACHE = PREFIX + 'v2';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './color.js', './named.js', './tailwind.js',
   './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png',
