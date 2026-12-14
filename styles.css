@@ -337,8 +337,9 @@ input[type='range']:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px var(
   opacity: 0; pointer-events: none; transition: opacity .18s, transform .18s; z-index: 20; max-width: calc(100% - 32px);
   display: flex; align-items: center; gap: 12px;
 }
+.toast.has-undo { padding-top: 0; padding-bottom: 0; padding-right: 4px; }
 .toast-msg { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-.toast button { border: 0; background: transparent; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 4px; min-height: 36px; }
+.toast button { border: 0; background: transparent; color: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 0 10px; min-height: 44px; min-width: 44px; }
 .toast.has-undo { pointer-events: auto; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
