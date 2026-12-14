@@ -42,7 +42,7 @@
     <a class="brand" href="./" aria-label="Color Converter, home">
       <img src="icons/icon.svg" alt="" width="36" height="36">
       <span>
-        <strong>Color Converter</strong>
+        <h1>Color Converter</h1>
         <small>Any CSS color, every format</small>
       </span>
     </a>
@@ -70,7 +70,7 @@
         <label class="field-label" for="colorInput">Color</label>
         <div class="input-row">
           <input id="colorInput" class="color-input" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"
-                 placeholder="#3b82f6, oklch(70% 0.2 150), blue-500…" aria-describedby="status">
+                 placeholder="#3b82f6, oklch(70% 0.2 150), blue-500…" aria-describedby="status" inputmode="text" enterkeyhint="done">
           <label class="picker" title="Pick a color">
             <input type="color" id="picker" aria-label="Pick a color with the system color picker">
             <svg class="i" aria-hidden="true"><use href="#i-pipette"/></svg>
@@ -79,7 +79,7 @@
             <svg class="i"><use href="#i-share"/></svg>
           </button>
         </div>
-        <p id="status" class="status" aria-live="polite"></p>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
 
         <div id="gamut" class="gamut" role="status" hidden>
           <svg class="i" aria-hidden="true"><use href="#i-alert"/></svg>
@@ -113,17 +113,17 @@
           </div>
         </div>
         <div id="panel-oklch" role="tabpanel" aria-labelledby="tab-oklch" class="sliders">
-          <div class="slider"><label for="s-ol">Lightness</label><input type="range" id="s-ol" min="0" max="100" step="0.1"><input type="number" class="num" id="n-ol" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
-          <div class="slider"><label for="s-oc">Chroma</label><input type="range" id="s-oc" min="0" max="0.4" step="0.001"><input type="number" class="num" id="n-oc" min="0" max="0.4" step="0.001" aria-label="Chroma"><span class="unit"></span></div>
-          <div class="slider"><label for="s-oh">Hue</label><input type="range" id="s-oh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-oh" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
+          <div class="slider"><label for="s-ol">Lightness</label><input type="range" id="s-ol" min="0" max="100" step="0.1"><input type="number" class="num" id="n-ol" inputmode="decimal" aria-describedby="status" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-oc">Chroma</label><input type="range" id="s-oc" min="0" max="0.4" step="0.001"><input type="number" class="num" id="n-oc" inputmode="decimal" aria-describedby="status" min="0" max="0.4" step="0.001" aria-label="Chroma"><span class="unit"></span></div>
+          <div class="slider"><label for="s-oh">Hue</label><input type="range" id="s-oh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-oh" inputmode="decimal" aria-describedby="status" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
         </div>
         <div id="panel-hsl" role="tabpanel" aria-labelledby="tab-hsl" class="sliders" hidden>
-          <div class="slider"><label for="s-hh">Hue</label><input type="range" id="s-hh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-hh" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
-          <div class="slider"><label for="s-hs">Saturation</label><input type="range" id="s-hs" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hs" min="0" max="100" step="0.1" aria-label="Saturation, percent"><span class="unit">%</span></div>
-          <div class="slider"><label for="s-hl">Lightness</label><input type="range" id="s-hl" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hl" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-hh">Hue</label><input type="range" id="s-hh" min="0" max="360" step="0.1"><input type="number" class="num" id="n-hh" inputmode="decimal" aria-describedby="status" min="0" max="360" step="0.1" aria-label="Hue, degrees"><span class="unit">°</span></div>
+          <div class="slider"><label for="s-hs">Saturation</label><input type="range" id="s-hs" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hs" inputmode="decimal" aria-describedby="status" min="0" max="100" step="0.1" aria-label="Saturation, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-hl">Lightness</label><input type="range" id="s-hl" min="0" max="100" step="0.1"><input type="number" class="num" id="n-hl" inputmode="decimal" aria-describedby="status" min="0" max="100" step="0.1" aria-label="Lightness, percent"><span class="unit">%</span></div>
         </div>
         <div class="sliders alpha">
-          <div class="slider"><label for="s-a">Alpha</label><input type="range" id="s-a" min="0" max="100" step="1"><input type="number" class="num" id="n-a" min="0" max="100" step="1" aria-label="Alpha, percent"><span class="unit">%</span></div>
+          <div class="slider"><label for="s-a">Alpha</label><input type="range" id="s-a" min="0" max="100" step="1"><input type="number" class="num" id="n-a" inputmode="decimal" aria-describedby="status" min="0" max="100" step="1" aria-label="Alpha, percent"><span class="unit">%</span></div>
         </div>
       </section>
 
@@ -166,7 +166,7 @@
           <h2 id="h-scale">Shade scale</h2>
           <label class="name-field">
             <span>Name</span>
-            <input type="text" id="tokenName" value="primary" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Token name for the scale and CSS variable">
+            <input type="text" id="tokenName" value="primary" maxlength="40" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Token name for the scale and CSS variable">
           </label>
         </div>
         <ol class="scale" id="scale" aria-label="Shades 50 to 950"></ol>

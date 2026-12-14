@@ -216,7 +216,8 @@ function splitArgs(body) {
 const SPACES = {
   rgb: ({ main }) => {
     const rgb = main.map(t => val(t, 255) / 255);
-    return rgb.some(isNaN) ? null : fromSrgb(rgb);
+    // CSS clamps rgb() channels at parse time, so rgb(300 0 0) is plain red, not a gamut-mapped colour
+    return rgb.some(isNaN) ? null : fromSrgb(rgb.map(clamp01));
   },
   hsl: ({ main: [h, s, l] }) => {
     const v = [hue(h), s.v, l.v];

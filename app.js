@@ -59,11 +59,22 @@ const mappedCss = c => C.FORMATS.rgb(c);
 const slug = s => (s || '').trim().toLowerCase().replace(/^-+/, '').replace(/^color-/, '').replace(/[^a-z0-9-]+/g, '-').replace(/^-|-$/g, '') || 'primary';
 
 let toastTimer;
-function toast(msg) {
-  els.toast.textContent = msg;
+function hideToast() { clearTimeout(toastTimer); els.toast.classList.remove('show'); }
+function toast(msg, undo) {
+  els.toast.replaceChildren();
+  const m = document.createElement('span');
+  m.className = 'toast-msg'; m.textContent = msg;
+  els.toast.append(m);
+  if (undo) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = 'Undo';
+    b.addEventListener('click', () => { hideToast(); undo(); });
+    els.toast.append(b);
+  }
+  els.toast.classList.toggle('has-undo', !!undo);
   els.toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1400);
+  toastTimer = setTimeout(hideToast, undo ? 5000 : 4000);
 }
 async function copy(text, btn, label = 'Copied') {
   let ok = false;
@@ -74,7 +85,7 @@ async function copy(text, btn, label = 'Copied') {
     try { ok = document.execCommand('copy'); } catch {}
     ta.remove();
   }
-  toast(ok ? `${label}: ${text.length > 48 ? text.slice(0, 46) + '…' : text}` : 'Copy failed');
+  toast(ok ? `${label}: ${text.length > 36 ? text.slice(0, 34) + '…' : text}` : 'Couldn\u2019t copy');
   if (ok && btn) {
     btn.classList.add('done');
     const use = btn.querySelector('use');
@@ -122,6 +133,7 @@ function render(from) {
 
   // status line
   els.status.classList.remove('error');
+  document.body.classList.remove('stale');
   els.status.textContent = `Detected: ${FORMAT_LABEL[state.format] || state.format}${c.alpha < 1 ? ` · alpha ${Math.round(c.alpha * 100)}%` : ''}`;
 
   // swatch
@@ -178,7 +190,7 @@ const fixed = (v, d) => String(+(+v).toFixed(d));
 function setSlider(id, v, d) {
   const r = $('s-' + id), n = $('n-' + id);
   r.value = v;
-  if (document.activeElement !== n) n.value = fixed(v, d);
+  if (document.activeElement !== n) { n.value = fixed(v, d); n.removeAttribute('aria-invalid'); }
 }
 function gradient(stops) { return `linear-gradient(to right, ${stops.join(', ')})`; }
 function stopsFor(fn, n) { return Array.from({ length: n }, (_, i) => C.FORMATS.hex(fn(i / (n - 1)))); }
@@ -249,14 +261,11 @@ function renderContrast(c) {
 
 // ── share hash ───────────────────────────────────────────────────────────
 function hashFor(c) {
-  const text = els.input.value.trim().toLowerCase();
-  if ((state.format === 'named' || state.format === 'tailwind') && /^[a-z0-9 /:-]+$/.test(text) && C.parse(text)) {
-    return text.replace(/\s+/g, '_');
+  const text = els.input.value.trim();
+  if (text.length <= 80 && C.parse(text)) {
+    return /^#[0-9a-f]{3,8}$/i.test(text) ? text.slice(1).toLowerCase() : text.replace(/\s+/g, '_');
   }
-  if ((state.format === 'hex' || state.format === 'rgb') && C.inSrgb(c)) return C.FORMATS.hex(c).slice(1);
-  const [L, Ch, H] = C.toOklch(c);
-  const a = c.alpha < 1 ? `_/_${C.num(c.alpha, 3)}` : '';
-  return `oklch(${C.num(L, 4)}_${C.num(Ch, 4)}_${C.num(Ch < 0.0005 ? 0 : H, 2)}${a})`;
+  return C.inSrgb(c) ? C.FORMATS.hex(c).slice(1) : C.FORMATS.oklch(c).replace(/\s+/g, '_');
 }
 let lastHash = '';
 function writeHash(c) {
@@ -315,9 +324,11 @@ els.input.addEventListener('input', () => {
     els.input.setAttribute('aria-invalid', 'true');
     els.status.textContent = els.input.value.trim() ? 'Not a color I recognise yet. Try #hex, rgb(), oklch(), a CSS name or blue-500.' : 'Type or paste a color.';
     els.status.classList.add('error');
+    document.body.classList.add('stale');
     return;
   }
   els.input.removeAttribute('aria-invalid');
+  document.body.classList.remove('stale');
   setColor(r.color, { from: 'input', format: r.format });
 });
 els.input.addEventListener('keydown', e => { if (e.key === 'Enter') scheduleHistory(true); });
@@ -329,27 +340,60 @@ els.picker.addEventListener('input', () => {
   setColor(c, { from: 'picker', format: 'hex', text: C.FORMATS.hex(c) });
 });
 
+// Number boxes: validate against the field's own min/max, say what is wrong, never clamp silently.
+const FIELD_NAME = { ol: 'Lightness', oc: 'Chroma', oh: 'Hue', hh: 'Hue', hs: 'Saturation', hl: 'Lightness', a: 'Alpha' };
+function checkNum(k) {
+  const n = $('n-' + k);
+  const v = n.value.trim() === '' ? NaN : Number(n.value.replace(',', '.'));
+  const min = +n.min, max = +n.max;
+  if (isNaN(v) || v < min || v > max) {
+    n.setAttribute('aria-invalid', 'true');
+    els.status.textContent = `${FIELD_NAME[k]} must be a number from ${min} to ${max}.`;
+    els.status.classList.add('error');
+    document.body.classList.add('stale');
+    return null;
+  }
+  n.removeAttribute('aria-invalid');
+  return v;
+}
+function numsOk(keys) {
+  const vals = keys.map(checkNum);
+  if (vals.some(v => v === null)) return null;
+  document.body.classList.remove('stale');
+  return vals;
+}
 function onOklch(source) {
-  const read = k => +(source === 'num' ? $('n-' + k).value : $('s-' + k).value);
-  const L = Math.min(100, Math.max(0, read('ol'))) / 100;
-  const Ch = Math.min(0.5, Math.max(0, read('oc')));
-  const H = ((read('oh') % 360) + 360) % 360;
-  if ([L, Ch, H].some(isNaN)) return;
+  let L, Ch, H;
+  if (source === 'num') {
+    const v = numsOk(['ol', 'oc', 'oh']);
+    if (!v) return;
+    [L, Ch, H] = [v[0] / 100, v[1], v[2] % 360];
+  } else {
+    [L, Ch, H] = [+$('s-ol').value / 100, +$('s-oc').value, +$('s-oh').value];
+    ['ol', 'oc', 'oh'].forEach(k => $('n-' + k).removeAttribute('aria-invalid'));
+  }
   state.oklch = [L, Ch, H];
   const c = C.fromOklch([L, Ch, H], state.color.alpha);
   setColor(c, { from: 'oklch', format: 'oklch', text: C.FORMATS.oklch(c) });
 }
 function onHsl(source) {
-  const read = k => +(source === 'num' ? $('n-' + k).value : $('s-' + k).value);
-  const h = ((read('hh') % 360) + 360) % 360, s = Math.min(100, Math.max(0, read('hs'))), l = Math.min(100, Math.max(0, read('hl')));
-  if ([h, s, l].some(isNaN)) return;
+  let h, s, l;
+  if (source === 'num') {
+    const v = numsOk(['hh', 'hs', 'hl']);
+    if (!v) return;
+    [h, s, l] = [v[0] % 360, v[1], v[2]];
+  } else {
+    [h, s, l] = [+$('s-hh').value, +$('s-hs').value, +$('s-hl').value];
+    ['hh', 'hs', 'hl'].forEach(k => $('n-' + k).removeAttribute('aria-invalid'));
+  }
   state.hsl = [h, s, l];
   const c = C.fromSrgb(C.hslToSrgb([h, s, l]), state.color.alpha);
   setColor(c, { from: 'hsl', format: 'hsl', text: C.FORMATS.hsl(c) });
 }
 function onAlpha(source) {
-  const a = +(source === 'num' ? $('n-a').value : $('s-a').value);
-  if (isNaN(a)) return;
+  let a;
+  if (source === 'num') { const v = numsOk(['a']); if (!v) return; a = v[0]; }
+  else { a = +$('s-a').value; $('n-a').removeAttribute('aria-invalid'); }
   const c = C.make(state.color.xyz, a / 100);
   const f = state.format;
   const text = C.FORMATS[f] ? C.FORMATS[f](c) : (C.inSrgb(c) ? C.FORMATS.hex(c) : C.FORMATS.oklch(c));
@@ -443,8 +487,17 @@ $('gamutUse').addEventListener('click', () => {
   setColor(m, { format: 'oklch', text: C.FORMATS.oklch(m) });
   scheduleHistory(true);
 });
-$('shareBtn').addEventListener('click', () => copy(location.href, null, 'Link copied'));
-$('clearHistory').addEventListener('click', () => { store.del(HISTORY_KEY); renderHistory([]); toast('History cleared'); });
+$('shareBtn').addEventListener('click', async () => {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Color Converter', url: location.href }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  copy(location.href, null, 'Link copied');
+});
+$('clearHistory').addEventListener('click', () => {
+  const prev = store.get(HISTORY_KEY, []);
+  store.del(HISTORY_KEY); renderHistory([]);
+  toast('History cleared', () => { store.set(HISTORY_KEY, prev); renderHistory(prev); });
+});
 
 // ── boot ─────────────────────────────────────────────────────────────────
 syncThemeUi();
